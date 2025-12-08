@@ -1,4 +1,5 @@
 ﻿using Gerenciador_Pessoal.Models;
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Gerenciador_Pessoal.Pages;
@@ -30,7 +31,7 @@ public partial class NovaTransacao : ContentPage
         {
             // edição
             txtDescricao.Text = Transacao.Descricao;
-            txtValor.Text = Transacao.Valor.ToString("F2");
+            txtValor.Text = Transacao.Valor.ToString("C2");
             swReceita.IsToggled = Transacao.IsReceita;
             dtpData.Date = Transacao.Data;
         }
@@ -38,6 +39,7 @@ public partial class NovaTransacao : ContentPage
         {
             // nova transação
             LimparCampos();
+            txtValor.Text = "R$ 0,00";
         }
     }
 
@@ -52,9 +54,9 @@ public partial class NovaTransacao : ContentPage
                 return;
             }
 
-            string valorText = txtValor.Text.Replace("R$", "").Trim();
+            string valorText = txtValor.Text;
 
-            if (!decimal.TryParse(valorText, out decimal valor))
+            if (!decimal.TryParse(valorText, NumberStyles.Any, new CultureInfo("pt-BR"), out decimal valor))
             {
                 await DisplayAlert("Erro", "Digite um valor válido.", "OK");
                 return;

@@ -1,49 +1,81 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using Microsoft.Maui.Controls;
 using System.Globalization;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Gerenciador_Pessoal.Behaviors
 {
-    public class MascaraValores:Behavior<Entry>
+    public class MascaraValores : Behavior<Entry>
     {
+        private bool _isUpdating;
+
         protected override void OnAttachedTo(Entry entry)
         {
-            entry.TextChanged += OnTextChanged;
             base.OnAttachedTo(entry);
+            entry.TextChanged += OnTextChanged;
+            entry.Keyboard = Keyboard.Numeric;
+            if (string.IsNullOrWhiteSpace(entry.Text))
+                entry.Text = "R$ 0,00";
         }
 
         protected override void OnDetachingFrom(Entry entry)
         {
-            entry.TextChanged -= OnTextChanged;
             base.OnDetachingFrom(entry);
+            entry.TextChanged -= OnTextChanged;
         }
 
         private void OnTextChanged(object sender, TextChangedEventArgs e)
         {
-            if (sender is not Entry entry) return;
+            if (_isUpdating)
+                return;
 
-            if (string.IsNullOrWhiteSpace(e.NewTextValue)) return;
+            var entry = (Entry)sender;
+            var novoTexto = e.NewTextValue ?? string.Empty;
 
-            var digits = new string(e.NewTextValue.Where(char.IsDigit).ToArray());
+            // pega só dígitos do que o usuário digitou
+            var digits = new string(novoTexto.Where(char.IsDigit).ToArray());
 
             if (string.IsNullOrEmpty(digits))
             {
-                entry.Text = string.Empty;
+                _isUpdating = true;
+                try
+                {
+                    entry.Text = "R$ 0,00";
+                    entry.CursorPosition = entry.Text.Length;
+                }
+                finally { _isUpdating = false; }
                 return;
             }
 
-            if (decimal.TryParse(digits, out decimal number))
+            // suporta valores absurdos (usa long, se quiser mais use BigInteger)
+            if (!long.TryParse(digits, out var valorLong))
+                return;
+
+            decimal valor = valorLong / 100m;
+            string textoFormatado = valor.ToString("C", new CultureInfo("pt-BR"));
+
+            if (entry.Text == textoFormatado)
+                return;
+
+            _isUpdating = true;
+            try
             {
-                number /= 100;
+                entry.Text = textoFormatado;
 
-                entry.TextChanged -= OnTextChanged;
-                entry.Text = string.Format(CultureInfo.GetCultureInfo("pt-BR"), "{0:C}", number);
-                entry.TextChanged += OnTextChanged;
-
+#if ANDROID
+                // WORKAROUND do bug do Android/Maui para setSelection
+                var handler = entry.Handler as Microsoft.Maui.Handlers.EntryHandler;
+                var editText = handler?.PlatformView as AndroidX.AppCompat.Widget.AppCompatEditText;
+                if (editText != null)
+                {
+                    editText.EmojiCompatEnabled = false;
+                    editText.SetTextKeepState(entry.Text);
+                }
+#endif
                 entry.CursorPosition = entry.Text.Length;
+            }
+            finally
+            {
+                _isUpdating = false;
             }
         }
     }
