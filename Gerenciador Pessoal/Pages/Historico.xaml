@@ -1,9 +1,10 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib"
              x:Class="Gerenciador_Pessoal.Pages.Historico"
              Title="">
 
-    <Grid RowDefinitions="Auto,*" Padding="15">
+    <Grid RowDefinitions="Auto, Auto,*" Padding="15">
 
         <!-- Cabeçalho -->
         <Label Text="Histórico:"
@@ -13,9 +14,39 @@
                FontAttributes="Bold"
                Padding="0,20,0,20"/>
 
+        <HorizontalStackLayout Grid.Row="1"
+                               Spacing="15"
+                               VerticalOptions="Center"
+                               HorizontalOptions="Center">
+            <VerticalStackLayout>
+                <Label Text="Data Inicial"
+                       FontSize="8"
+                       FontAttributes="Bold"
+                       HorizontalTextAlignment="Center"/>
+                <DatePicker x:Name="dtpDateStart"
+                            Date="{Binding DateStart, Mode=TwoWay}"
+                            Format="dd/MM/yyyy"
+                            HorizontalOptions="CenterAndExpand"
+                            DateSelected="OnChangeDate"/>
+            </VerticalStackLayout>
+
+            <VerticalStackLayout>
+                <Label Text="Data Final"
+                       FontSize="8"
+                       FontAttributes="Bold"
+                       HorizontalTextAlignment="Center"/>
+                <DatePicker x:Name="dtpDateEnd"
+                            Date="{Binding DateEnd, Mode=TwoWay}"
+                            Format="dd/MM/yyyy"
+                            HorizontalOptions="CenterAndExpand"
+                            DateSelected="OnChangeDate"/>
+            </VerticalStackLayout>
+
+        </HorizontalStackLayout>
+
         <!-- Lista que expande e rola -->
         <CollectionView x:Name="lstHistorico"
-                        Grid.Row="1"
+                        Grid.Row="2"
                         VerticalOptions="FillAndExpand">
             <CollectionView.ItemTemplate>
                 <DataTemplate>

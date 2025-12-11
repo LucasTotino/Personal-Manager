@@ -4,7 +4,10 @@ namespace Gerenciador_Pessoal.Pages;
 
 public partial class Historico : ContentPage
 {
-	public Historico()
+    private DateTime? startFilter = null;
+    private DateTime? endFilter = null;
+
+    public Historico()
 	{
 		InitializeComponent();
     }
@@ -18,12 +21,29 @@ public partial class Historico : ContentPage
     {
         var transacoes = await App.Database.GetTransacoesAsync();
 
-        var historico = transacoes
+        IEnumerable<Transacao> historico = transacoes;
+
+        if (startFilter == null && endFilter == null)
+        {
+            historico = transacoes;
+        }
+        else 
+        { 
+            if (startFilter != null)
+            {
+                historico = historico.Where(t => t.Data >= startFilter.Value);
+            }
+            
+            if (endFilter != null)
+            {
+                historico = historico.Where(t => t.Data <= endFilter.Value);
+            }
+        }
+
+        lstHistorico.ItemsSource = historico
             .OrderByDescending(t => t.Data)
             .ThenByDescending(t => t.Id)
             .ToList();
-
-        lstHistorico.ItemsSource = historico;
     }
 
     private async void OnEditarClicked(object sender, EventArgs e)
@@ -51,7 +71,15 @@ public partial class Historico : ContentPage
         if (confirm)
         {
             await App.Database.DeleteTransacaoAsync(transacao);
-            await CarregarHistorico(); // método que você já deve ter para recarregar a lista
+            await CarregarHistorico();
         }
+    }
+
+    private async void OnChangeDate(object sender, DateChangedEventArgs e)
+    {
+        startFilter = dtpDateStart.Date;
+        endFilter = dtpDateEnd.Date;
+
+        await CarregarHistorico();
     }
 }
